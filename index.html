@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI President Competition | مسابقة نور</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --main: #00d2ff; --bg: #0b0e14; --card: #1a1f2b; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .container { background: var(--card); padding: 30px; border-radius: 20px; width: 100%; max-width: 480px; border: 1px solid #333; box-shadow: 0 20px 60px rgba(0,0,0,0.8); text-align: center; position: relative; }
+        .live-badge { position: absolute; top: 15px; left: 15px; background: #ff4757; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 50% { opacity: 0.5; } }
+        h1 { color: var(--main); margin-bottom: 5px; font-size: 1.8rem; }
+        .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 30px; }
+        .model-card { background: #242b3d; padding: 15px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #2d364a; transition: 0.3s; }
+        .model-card:hover { border-color: var(--main); transform: translateY(-3px); }
+        .info { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; font-size: 1.1rem; }
+        .progress-bg { background: #111; height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 15px; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #00d2ff, #3a7bd5); width: 0%; transition: 1.2s cubic-bezier(0.17, 0.67, 0.83, 0.67); }
+        button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--main); color: #0b0e14; font-weight: bold; cursor: pointer; font-size: 1rem; transition: 0.3s; }
+        button:hover:not(:disabled) { background: #fff; box-shadow: 0 0 15px var(--main); }
+        button:disabled { background: #444; color: #888; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="live-badge">LIVE UPDATE</div>
+    <h1>🏆 مسابقة العمالقة</h1>
+    <p class="subtitle">تصويت مباشر - مسموح بصوت واحد فقط</p>
+    
+    <div class="model-card">
+        <div class="info"><span>ChatGPT</span> <span id="c1">0</span></div>
+        <div class="progress-bg"><div id="b1" class="progress-bar"></div></div>
+        <button id="btn-chatgpt" onclick="castVote('chatgpt')">صوّت الآن</button>
+    </div>
+
+    <div class="model-card">
+        <div class="info"><span>Gemini 3 Flash</span> <span id="c2">0</span></div>
+        <div class="progress-bg"><div id="b2" class="progress-bar"></div></div>
+        <button id="btn-gemini" onclick="castVote('gemini')">صوّت الآن</button>
+    </div>
+
+    <div class="model-card">
+        <div class="info"><span>Qwen Chat</span> <span id="c3">0</span></div>
+        <div class="progress-bg"><div id="b3" class="progress-bar"></div></div>
+        <button id="btn-qwen" onclick="castVote('qwen')">صوّت الآن</button>
+    </div>
+
+    <p style="font-size: 0.7rem; color: #444; margin-top: 20px;">Powered by Firebase & Nour's Tech</p>
+</div>
+
+<script>
+    // الإعدادات الكاملة مع رابط الارتباط (Database URL)
+    const firebaseConfig = {
+        apiKey: "AIzaSyCdMga6QY-fp3Nm_O69M8zOcYSHR2bK-uI",
+        authDomain: "nour55-a1cca.firebaseapp.com",
+        projectId: "nour55-a1cca",
+        databaseURL: "https://nour55-a1cca-default-rtdb.firebaseio.com/", // رابط الارتباط الأساسي
+        storageBucket: "nour55-a1cca.firebasestorage.app",
+        messagingSenderId: "681967317540",
+        appId: "1:681967317540:web:9feeeb57388efc6f5ddeb1",
+        measurementId: "G-P8Y9P1VCVJ"
+    };
+
+    // بدء الارتباط الفعلي
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // وظيفة التصويت (صوت واحد بس)
+    function castVote(model) {
+        if (localStorage.getItem('user_voted_2026')) {
+            alert("لقد قمت بالتصويت بالفعل! شكراً لمشاركتك.");
+            return;
+        }
+
+        const voteRef = db.ref('votes/' + model);
+        voteRef.transaction(current => (current || 0) + 1)
+        .then(() => {
+            localStorage.setItem('user_voted_2026', 'true');
+            checkVotedStatus();
+            alert("تم تسجيل صوتك لـ " + model + " بنجاح! 🚀");
+        })
+        .catch(err => alert("حدث خطأ في الاتصال بالسيرفر، تأكد من إعدادات Firebase."));
+    }
+
+    // تعطيل الأزرار لو المستخدم صوّت قبل كدة
+    function checkVotedStatus() {
+        if (localStorage.getItem('user_voted_2026')) {
+            document.querySelectorAll('button').forEach(btn => {
+                btn.disabled = true;
+                btn.innerText = "تم التصويت";
+            });
+        }
+    }
+
+    // التحديث اللحظي من السيرفر (Real-time)
+    db.ref('votes').on('value', (snapshot) => {
+        const data = snapshot.val() || { chatgpt: 0, gemini: 0, qwen: 0 };
+        
+        const updateUI = (textId, barId, count) => {
+            document.getElementById(textId).innerText = (count || 0) + " صوت";
+            let percent = Math.min((count || 0), 100); // النسبة لـ 100 صوت
+            document.getElementById(barId).style.width = percent + "%";
+        };
+
+        updateUI('c1', 'b1', data.chatgpt);
+        updateUI('c2', 'b2', data.gemini);
+        updateUI('c3', 'b3', data.qwen);
+    });
+
+    // تشغيل الفحص عند تحميل الصفحة
+    checkVotedStatus();
+</script>
+
+</body>
+</html>
